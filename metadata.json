@@ -1,0 +1,6 @@
+{
+  "name": "Sem III Roadmap — AKTU 80/20 Study Tracker",
+  "description": "Minimal interactive study roadmap and progress tracker built from AKTU B.Tech Semester III 80/20 PDFs for COA, Data Structure, Digital Electronics, Discrete Structures, and Python Programming.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
