@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Menu, X } from 'lucide-react';
 import { AppLogo } from './AppLogo';
 
-export type ActiveSection = 'dashboard' | 'roadmap' | 'cheatsheets' | 'pdfs';
+export type ActiveSection = 'dashboard' | 'roadmap' | 'cheatsheets' | 'pdfs' | 'privacy';
 
 interface TopBarProps {
   activeSection: ActiveSection;

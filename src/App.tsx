@@ -19,6 +19,16 @@ import { PdfLibraryView } from './components/PdfLibraryView';
 import { PreloaderScreen } from './components/PreloaderScreen';
 import { PWAInstallFooterButton } from './components/PWAInstallButton';
 import { OfflineIndicator } from './components/OfflineIndicator';
+import { PrivacyPolicyView } from './components/PrivacyPolicyView';
+
+function isPrivacyLocation(): boolean {
+  try {
+    const pathname = window.location.pathname.replace(/\/+$/, '');
+    return pathname === '/privacy' || window.location.hash === '#privacy';
+  } catch {
+    return false;
+  }
+}
 
 const STORAGE_KEY = 'aktu_sem3_roadmap_completed_v1';
 const THEME_STORAGE_KEY = 'aktu_sem3_roadmap_theme_v1';
@@ -51,7 +61,10 @@ export default function App() {
   const [showPreloader, setShowPreloader] = useState<boolean>(() => {
     try {
       const params = new URLSearchParams(window.location.search);
-      return params.get('autostart') !== '1';
+      if (params.get('autostart') === '1' || isPrivacyLocation()) {
+        return false;
+      }
+      return true;
     } catch {
       return true;
     }
@@ -61,8 +74,22 @@ export default function App() {
     setShowPreloader(false);
   }, []);
 
-  const [activeSection, setActiveSection] = useState<ActiveSection>('dashboard');
+  const [activeSection, setActiveSection] = useState<ActiveSection>(() =>
+    isPrivacyLocation() ? 'privacy' : 'dashboard'
+  );
   const [activeSubjectId, setActiveSubjectId] = useState<SubjectId>('coa');
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setActiveSection(isPrivacyLocation() ? 'privacy' : 'dashboard');
+    };
+    window.addEventListener('popstate', handlePopState);
+    window.addEventListener('hashchange', handlePopState);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+      window.removeEventListener('hashchange', handlePopState);
+    };
+  }, []);
 
   useEffect(() => {
     try {
@@ -89,9 +116,21 @@ export default function App() {
   const activeSubject =
     SUBJECTS_DATA.find((s) => s.id === activeSubjectId) ?? SUBJECTS_DATA[0];
 
+  const syncUrlPath = (section: ActiveSection) => {
+    try {
+      const targetPath = section === 'privacy' ? '/privacy' : '/';
+      if (window.location.pathname !== targetPath || window.location.hash === '#privacy') {
+        window.history.pushState({}, '', targetPath);
+      }
+    } catch {
+      // Ignore history API restrictions in sandboxed environments
+    }
+  };
+
   const handleOpenSubject = (subjectId: SubjectId) => {
     setActiveSubjectId(subjectId);
     setActiveSection('roadmap');
+    syncUrlPath('roadmap');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -102,11 +141,13 @@ export default function App() {
     const targetId = nextIncomplete ? nextIncomplete.id : activeSubjectId;
     setActiveSubjectId(targetId);
     setActiveSection('roadmap');
+    syncUrlPath('roadmap');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleNavigate = (section: ActiveSection) => {
     setActiveSection(section);
+    syncUrlPath(section);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -120,6 +161,10 @@ export default function App() {
 
   const handleResetSubject = (subject: SubjectRoadmap) => {
     setCompletedIds((prev) => resetSubjectCompletion(prev, subject));
+  };
+
+  const handleClearAllProgress = () => {
+    setCompletedIds(new Set<string>());
   };
 
   return (
@@ -162,13 +207,30 @@ export default function App() {
         {activeSection === 'pdfs' && (
           <PdfLibraryView subjects={SUBJECTS_DATA} initialSubjectId={activeSubjectId} />
         )}
+
+        {activeSection === 'privacy' && (
+          <PrivacyPolicyView
+            completedCount={completedIds.size}
+            onBackToDashboard={() => handleNavigate('dashboard')}
+            onClearAllProgress={handleClearAllProgress}
+          />
+        )}
       </div>
 
       <footer className="border-t border-slate-200/80 dark:border-slate-800/80 bg-white/80 dark:bg-[#0B101C]/80 backdrop-blur-sm mt-16">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
           <p>AKTU B.Tech Semester III · 80/20 Study Roadmap Tracker</p>
           <div className="flex flex-wrap items-center justify-center gap-4">
-            <p>Progress saved locally in this browser</p>
+            <a
+              href="/privacy"
+              onClick={(e) => {
+                e.preventDefault();
+                handleNavigate('privacy');
+              }}
+              className="text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded"
+            >
+              Privacy Policy
+            </a>
             <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">
               |
             </span>
