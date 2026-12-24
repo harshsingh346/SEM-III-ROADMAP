@@ -241,7 +241,7 @@ export function PWAInstallFooterButton() {
         <Download className="w-3.5 h-3.5" aria-hidden="true" />
         Install App
       </button>
-      <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">
+      <span aria-hidden="true" className="hidden sm:inline text-slate-300 dark:text-slate-700">
         |
       </span>
 

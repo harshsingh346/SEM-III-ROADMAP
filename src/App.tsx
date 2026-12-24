@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Moon, Sun } from 'lucide-react';
+import { Moon, Snowflake, Sun } from 'lucide-react';
 import { SUBJECTS_DATA } from './data/subjectsData';
 import { SubjectId, SubjectRoadmap } from './data/types';
 import {
@@ -20,6 +20,7 @@ import { PreloaderScreen } from './components/PreloaderScreen';
 import { PWAInstallFooterButton } from './components/PWAInstallButton';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PrivacyPolicyView } from './components/PrivacyPolicyView';
+import { WinterSnowfall } from './components/WinterSnowfall';
 
 function isPrivacyLocation(): boolean {
   try {
@@ -32,6 +33,7 @@ function isPrivacyLocation(): boolean {
 
 const STORAGE_KEY = 'aktu_sem3_roadmap_completed_v1';
 const THEME_STORAGE_KEY = 'aktu_sem3_roadmap_theme_v1';
+const SNOW_STORAGE_KEY = 'aktu_sem3_roadmap_snow_v1';
 
 export default function App() {
   const validTopicIds = useMemo(
@@ -53,6 +55,15 @@ export default function App() {
       const savedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
       if (savedTheme === 'light') return false;
       return true;
+    } catch {
+      return true;
+    }
+  });
+
+  const [snowEnabled, setSnowEnabled] = useState<boolean>(() => {
+    try {
+      const savedSnow = window.localStorage.getItem(SNOW_STORAGE_KEY);
+      return savedSnow !== 'off';
     } catch {
       return true;
     }
@@ -113,6 +124,14 @@ export default function App() {
     }
   }, [isDark]);
 
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(SNOW_STORAGE_KEY, snowEnabled ? 'on' : 'off');
+    } catch {
+      // Ignore storage errors
+    }
+  }, [snowEnabled]);
+
   const activeSubject =
     SUBJECTS_DATA.find((s) => s.id === activeSubjectId) ?? SUBJECTS_DATA[0];
 
@@ -170,6 +189,7 @@ export default function App() {
   return (
     <div className="min-h-screen flex flex-col bg-[#F8FAFC] dark:bg-[#080C15] studio-backdrop text-slate-900 dark:text-slate-100 transition-colors">
       {showPreloader && <PreloaderScreen onComplete={handlePreloaderComplete} />}
+      <WinterSnowfall enabled={snowEnabled} isDark={isDark} />
       <TopBar
         activeSection={activeSection}
         onNavigate={handleNavigate}
@@ -220,7 +240,7 @@ export default function App() {
       <footer className="border-t border-slate-200/80 dark:border-slate-800/80 bg-white/80 dark:bg-[#0B101C]/80 backdrop-blur-sm mt-16">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
           <p>AKTU B.Tech Semester III · 80/20 Study Roadmap Tracker</p>
-          <div className="flex flex-wrap items-center justify-center gap-4">
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
             <a
               href="/privacy"
               onClick={(e) => {
@@ -231,10 +251,27 @@ export default function App() {
             >
               Privacy Policy
             </a>
-            <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">
+            <span aria-hidden="true" className="hidden sm:inline text-slate-300 dark:text-slate-700">
               |
             </span>
             <PWAInstallFooterButton />
+            <button
+              type="button"
+              data-testid="snow-toggle-btn"
+              onClick={() => setSnowEnabled((prev) => !prev)}
+              aria-pressed={snowEnabled}
+              aria-label={snowEnabled ? 'Turn snowfall off' : 'Turn snowfall on'}
+              className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded"
+            >
+              <Snowflake
+                className={`w-3.5 h-3.5 ${snowEnabled ? 'text-sky-600 dark:text-sky-300' : 'text-slate-400 dark:text-slate-500'}`}
+                aria-hidden="true"
+              />
+              {snowEnabled ? 'Snow: On' : 'Snow: Off'}
+            </button>
+            <span aria-hidden="true" className="hidden sm:inline text-slate-300 dark:text-slate-700">
+              |
+            </span>
             <button
               type="button"
               onClick={() => setIsDark((prev) => !prev)}
