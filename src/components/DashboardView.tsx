@@ -6,6 +6,7 @@ import {
   Cpu,
   FileText,
   GitBranch,
+  Sigma,
   Terminal,
 } from 'lucide-react';
 import { SubjectId, SubjectRoadmap } from '../data/types';
@@ -39,6 +40,8 @@ function SubjectIcon({ subjectId, color }: { subjectId: SubjectId; color: string
       return <Binary {...props} />;
     case 'python':
       return <Terminal {...props} />;
+    case 'math1':
+      return <Sigma {...props} />;
   }
 }
 
@@ -81,7 +84,7 @@ export function DashboardView({
             <div className="lg:col-span-7 space-y-6">
               <div className="space-y-2.5">
                 <p className="text-xs font-mono tracking-wide text-blue-700 dark:text-blue-400">
-                  AKTU B.Tech Semester III · 80/20 Priority System
+                  AKTU B.Tech · 80/20 Priority System
                 </p>
                 <h1
                   id="dashboard-heading"
@@ -91,7 +94,7 @@ export function DashboardView({
                 </h1>
                 <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-xl">
                   Follow each subject’s priority-ordered map from P1 to P4, check off topics as you
-                  master them, and track your exact syllabus coverage across all five PDFs.
+                  master them, and track your exact syllabus coverage across all {subjects.length} PDFs.
                 </p>
               </div>
 
@@ -163,7 +166,7 @@ export function DashboardView({
                   />
                 </div>
 
-                {/* Live 5-subject mini readout bars */}
+                {/* Live per-subject mini readout bars */}
                 <div className="w-full space-y-2.5 flex-1">
                   <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                     Coverage by Subject
@@ -221,12 +224,11 @@ export function DashboardView({
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-5">
-          {subjects.map((subject, idx) => {
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {subjects.map((subject) => {
             const progress = calculateSubjectProgress(subject, completedIds);
             const nextItem = getNextRecommendedTopic(subject, completedIds);
             const isComplete = progress.percentage === 100;
-            const colSpanClass = idx < 3 ? 'lg:col-span-2' : 'lg:col-span-3';
             const accent = isDark ? subject.darkAccentHex : subject.accentHex;
             const ringColor = isComplete ? completedAccent : accent;
 
@@ -236,7 +238,7 @@ export function DashboardView({
                 type="button"
                 data-testid={`subject-card-${subject.id}`}
                 onClick={() => onOpenSubject(subject.id)}
-                className={`${colSpanClass} group relative overflow-hidden text-left bg-white dark:bg-[#0F1624] border border-slate-200/90 dark:border-slate-800/90 hover:border-slate-400 dark:hover:border-slate-600 rounded-2xl p-6 flex flex-col justify-between gap-6 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md dark:hover:shadow-xl dark:hover:shadow-black/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#080C15]`}
+                className="group relative overflow-hidden text-left bg-white dark:bg-[#0F1624] border border-slate-200/90 dark:border-slate-800/90 hover:border-slate-400 dark:hover:border-slate-600 rounded-2xl p-6 flex flex-col justify-between gap-6 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md dark:hover:shadow-xl dark:hover:shadow-black/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#080C15]"
               >
                 {/* Subtle studio ambient hover tint along top edge */}
                 <div
@@ -262,8 +264,8 @@ export function DashboardView({
                         </span>
                       </div>
 
-                      <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-slate-50 leading-snug group-hover:text-blue-700 dark:group-hover:text-blue-300 transition-colors">
-                        {subject.title}
+                      <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-slate-50 leading-snug text-balance group-hover:text-blue-700 dark:group-hover:text-blue-300 transition-colors">
+                        {subject.title.replace(/-([A-Za-z]+)$/, '\u2011$1')}
                       </h3>
                     </div>
 
@@ -359,7 +361,7 @@ export function DashboardView({
                   Formulas & Code
                 </p>
                 <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 truncate">
-                  Searchable tables & snippets from all 5 PDFs
+                  Searchable tables & snippets from all {subjects.length} PDFs
                 </p>
               </div>
             </div>
@@ -383,7 +385,7 @@ export function DashboardView({
                   Original PDFs
                 </p>
                 <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 truncate">
-                  Read or download your 5 AKTU study roadmaps
+                  Read or download your {subjects.length} AKTU study roadmaps
                 </p>
               </div>
             </div>

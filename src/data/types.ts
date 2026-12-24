@@ -1,4 +1,4 @@
-export type SubjectId = 'coa' | 'ds' | 'de' | 'dstl' | 'python';
+export type SubjectId = 'coa' | 'ds' | 'de' | 'dstl' | 'python' | 'math1';
 
 export type PriorityKey = 'P1' | 'P2' | 'P3' | 'P4';
 

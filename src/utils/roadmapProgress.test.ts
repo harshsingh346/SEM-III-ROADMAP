@@ -14,8 +14,8 @@ import {
   toggleTopicCompletion,
 } from './roadmapProgress';
 
-test('all 5 subjects have unique topic IDs and valid PDF paths', () => {
-  assert.equal(SUBJECTS_DATA.length, 5);
+test('all 6 subjects have unique topic IDs and valid PDF paths', () => {
+  assert.equal(SUBJECTS_DATA.length, 6);
   const seen = new Set<string>();
   for (const subject of SUBJECTS_DATA) {
     assert.ok(subject.pdfPath.startsWith('/assets/aistudio/'));
@@ -27,6 +27,10 @@ test('all 5 subjects have unique topic IDs and valid PDF paths', () => {
       seen.add(topic.id);
     }
   }
+  const math1 = SUBJECTS_DATA.find((s) => s.id === 'math1');
+  assert.ok(math1, 'BAS103 Engineering Mathematics-I should be present');
+  assert.equal(math1.code, 'BAS103');
+  assert.equal(getAllSubjectTopics(math1).length, 20);
 });
 
 test('calculateSubjectProgress and calculateOverallProgress compute exact percentages', () => {
@@ -44,11 +48,12 @@ test('calculateSubjectProgress and calculateOverallProgress compute exact percen
   assert.equal(quarterCoa.percentage, 25);
   assert.equal(quarterCoa.stages.P1.completed, 5);
 
-  // Overall progress matches across all 5 subjects
+  // Overall progress matches across all 6 subjects
   const overall = calculateOverallProgress(SUBJECTS_DATA, fiveCoaIds);
   const totalAll = SUBJECTS_DATA.reduce((sum, s) => sum + getAllSubjectTopics(s).length, 0);
   assert.equal(overall.completed, 5);
   assert.equal(overall.total, totalAll);
+  assert.equal(overall.total, 107);
   assert.equal(overall.percentage, Math.round((5 / totalAll) * 100));
   assert.equal(overall.completedSubjects, 0);
 });

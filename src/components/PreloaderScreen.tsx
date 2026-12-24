@@ -1,7 +1,15 @@
 import { useEffect, useState } from 'react';
 import { AppLogo } from './AppLogo';
+import { SUBJECTS_DATA } from '../data/subjectsData';
+import { getAllSubjectTopics } from '../utils/roadmapProgress';
 
 export const PRELOADER_DURATION_MS = 4000;
+
+const TOTAL_SUBJECTS = SUBJECTS_DATA.length;
+const TOTAL_TOPICS = SUBJECTS_DATA.reduce(
+  (sum, subject) => sum + getAllSubjectTopics(subject).length,
+  0
+);
 
 interface PreloaderScreenProps {
   onComplete: () => void;
@@ -63,7 +71,7 @@ export function PreloaderScreen({ onComplete }: PreloaderScreenProps) {
         </div>
 
         <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-blue-700 dark:text-blue-400/90 font-medium mb-2">
-          AKTU B.Tech Semester III
+          AKTU B.Tech · 80/20 Study System
         </p>
 
         <p className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-slate-900 dark:text-slate-50">
@@ -71,7 +79,7 @@ export function PreloaderScreen({ onComplete }: PreloaderScreenProps) {
         </p>
 
         <p className="mt-2 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-          80/20 Study System · 5 Subjects · 87 Priority Topics
+          {TOTAL_SUBJECTS} Subjects · {TOTAL_TOPICS} Priority Topics
         </p>
       </div>
     </div>

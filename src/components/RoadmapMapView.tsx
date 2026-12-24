@@ -600,14 +600,69 @@ export function RoadmapMapView({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          {activeSubject.courseOutcomes.length > 0 || activeSubject.textbooks.length > 0 ? (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              <div className="space-y-3">
+                <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-slate-50">
+                  Exam-Hall Execution Tactics
+                </h2>
+                <div className="bg-white dark:bg-[#0F1624] border border-slate-200/90 dark:border-slate-800/90 rounded-2xl divide-y divide-slate-100 dark:divide-slate-800">
+                  {activeSubject.examTactics.map((tactic, idx) => (
+                    <div key={tactic.title} className="p-4 space-y-1">
+                      <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                        0{idx + 1}. {tactic.title}
+                      </p>
+                      <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                        {tactic.body}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-6">
+                {activeSubject.courseOutcomes.length > 0 && (
+                  <div className="space-y-3">
+                    <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-slate-50">
+                      Official Course Outcomes
+                    </h2>
+                    <div className="bg-white dark:bg-[#0F1624] border border-slate-200/90 dark:border-slate-800/90 rounded-2xl divide-y divide-slate-100 dark:divide-slate-800">
+                      {activeSubject.courseOutcomes.map((co) => (
+                        <div key={co.code} className="p-3.5 flex items-baseline gap-3">
+                          <span className="font-mono text-xs font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap shrink-0">
+                            {co.code} ({co.level})
+                          </span>
+                          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+                            {co.description}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {activeSubject.textbooks.length > 0 && (
+                  <div className="space-y-2">
+                    <h3 className="font-display text-base font-semibold text-slate-900 dark:text-slate-100">
+                      Prescribed Textbooks
+                    </h3>
+                    <ol className="list-decimal pl-5 space-y-1 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+                      {activeSubject.textbooks.map((book) => (
+                        <li key={book}>{book}</li>
+                      ))}
+                    </ol>
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : (
             <div className="space-y-3">
               <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-slate-50">
                 Exam-Hall Execution Tactics
               </h2>
               <div className="bg-white dark:bg-[#0F1624] border border-slate-200/90 dark:border-slate-800/90 rounded-2xl divide-y divide-slate-100 dark:divide-slate-800">
                 {activeSubject.examTactics.map((tactic, idx) => (
-                  <div key={tactic.title} className="p-4 space-y-1">
+                  <div key={tactic.title} className="p-4 sm:p-5 space-y-1">
                     <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                       0{idx + 1}. {tactic.title}
                     </p>
@@ -618,38 +673,7 @@ export function RoadmapMapView({
                 ))}
               </div>
             </div>
-
-            <div className="space-y-6">
-              <div className="space-y-3">
-                <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-slate-50">
-                  Official Course Outcomes
-                </h2>
-                <div className="bg-white dark:bg-[#0F1624] border border-slate-200/90 dark:border-slate-800/90 rounded-2xl divide-y divide-slate-100 dark:divide-slate-800">
-                  {activeSubject.courseOutcomes.map((co) => (
-                    <div key={co.code} className="p-3.5 flex items-baseline gap-3">
-                      <span className="font-mono text-xs font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap shrink-0">
-                        {co.code} ({co.level})
-                      </span>
-                      <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
-                        {co.description}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <h3 className="font-display text-base font-semibold text-slate-900 dark:text-slate-100">
-                  Prescribed Textbooks
-                </h3>
-                <ol className="list-decimal pl-5 space-y-1 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
-                  {activeSubject.textbooks.map((book) => (
-                    <li key={book}>{book}</li>
-                  ))}
-                </ol>
-              </div>
-            </div>
-          </div>
+          )}
         </section>
       )}
 

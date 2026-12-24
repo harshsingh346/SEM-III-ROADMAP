@@ -24,7 +24,7 @@ export default defineConfig(() => {
           name: 'Sem III Roadmap — AKTU 80/20 Study Tracker',
           short_name: 'Sem III Map',
           description:
-            'Interactive AKTU Semester III 80/20 study roadmap and progress tracker for COA, Data Structure, Digital Electronics, Discrete Structures, and Python.',
+            'Interactive AKTU 80/20 study roadmap and progress tracker for COA, Data Structure, Digital Electronics, Discrete Structures, Python, and Engineering Mathematics-I.',
           theme_color: '#080C15',
           background_color: '#080C15',
           display: 'standalone',
