@@ -4,7 +4,6 @@ import {
   BookOpen,
   CircuitBoard,
   Cpu,
-  FileText,
   GitBranch,
   Sigma,
   Terminal,
@@ -24,7 +23,6 @@ interface DashboardViewProps {
   isDark: boolean;
   onOpenSubject: (subjectId: SubjectId) => void;
   onOpenCheatSheets: () => void;
-  onOpenPdfs: () => void;
 }
 
 function SubjectIcon({ subjectId, color }: { subjectId: SubjectId; color: string }) {
@@ -51,7 +49,6 @@ export function DashboardView({
   isDark,
   onOpenSubject,
   onOpenCheatSheets,
-  onOpenPdfs,
 }: DashboardViewProps) {
   const overall = calculateOverallProgress(subjects, completedIds);
   const completedAccent = isDark ? '#34D399' : '#047857';
@@ -344,9 +341,9 @@ export function DashboardView({
         </div>
       </section>
 
-      {/* Secondary Quick Links: Cheat Sheets, Original PDFs & Mobile Install */}
+      {/* Secondary Quick Links: Cheat Sheets & Mobile Install */}
       <section aria-label="Study resources" className="border-t border-slate-200 dark:border-slate-800 pt-8">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <button
             type="button"
             onClick={onOpenCheatSheets}
@@ -361,31 +358,7 @@ export function DashboardView({
                   Formulas & Code
                 </p>
                 <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 truncate">
-                  Searchable tables & snippets from all {subjects.length} PDFs
-                </p>
-              </div>
-            </div>
-            <ArrowRight
-              className="w-4 h-4 text-slate-400 dark:text-slate-500 group-hover:translate-x-0.5 transition-transform shrink-0"
-              aria-hidden="true"
-            />
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenPdfs}
-            className="group text-left bg-white dark:bg-[#0F1624] border border-slate-200/90 dark:border-slate-800/90 hover:border-slate-400 dark:hover:border-slate-600 rounded-xl p-5 flex items-center justify-between gap-4 transition-all duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-          >
-            <div className="flex items-center gap-4 min-w-0">
-              <div className="w-10 h-10 rounded-lg border border-slate-200/80 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-900 text-blue-700 dark:text-blue-400 flex items-center justify-center shrink-0">
-                <FileText className="w-5 h-5" aria-hidden="true" />
-              </div>
-              <div className="min-w-0">
-                <p className="font-display text-base font-semibold text-slate-900 dark:text-slate-100 group-hover:text-blue-700 dark:group-hover:text-blue-300 transition-colors">
-                  Original PDFs
-                </p>
-                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 truncate">
-                  Read or download your {subjects.length} AKTU study roadmaps
+                  Searchable tables & snippets from all {subjects.length} subjects
                 </p>
               </div>
             </div>

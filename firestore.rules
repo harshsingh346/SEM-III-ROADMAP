@@ -1,0 +1,220 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------------------------------------------------------
+    // Global hardened helper primitives
+    // ---------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidCompletedIdsList(ids) {
+      return ids is list
+        && ids.size() <= 150
+        && (ids.size() == 0 || (ids[0] is string && ids[0].size() >= 1 && ids[0].size() <= 100));
+    }
+
+    function isValidPhotoUrl(url) {
+      return url is string
+        && url.size() <= 500
+        && (url == '' || url.matches('^https://.*'));
+    }
+
+    // ---------------------------------------------------------
+    // Entity validation blueprints (called on create & update)
+    // ---------------------------------------------------------
+    function isValidUserProgress(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'email',
+          'completedIds',
+          'completedCount',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'email',
+          'completedIds',
+          'completedCount',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 254
+        && request.auth.token.email is string
+        && data.email == request.auth.token.email
+        && isValidCompletedIdsList(data.completedIds)
+        && data.completedCount is int
+        && data.completedCount >= 0
+        && data.completedCount <= 150
+        && data.completedCount == data.completedIds.size()
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLeaderboardEntry(data, userId) {
+      return data.keys().hasAll([
+          'userId',
+          'displayName',
+          'photoURL',
+          'completedCount',
+          'totalTopics',
+          'percentage',
+          'completedSubjects',
+          'isPublic',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'displayName',
+          'photoURL',
+          'completedCount',
+          'totalTopics',
+          'percentage',
+          'completedSubjects',
+          'isPublic',
+          'updatedAt'
+        ])
+        && data.userId is string
+        && data.userId == request.auth.uid
+        && data.userId == userId
+        && data.userId.size() >= 1
+        && data.userId.size() <= 128
+        && data.userId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 60
+        && isValidPhotoUrl(data.photoURL)
+        && data.completedCount is int
+        && data.completedCount >= 0
+        && data.completedCount <= 150
+        && data.totalTopics is int
+        && data.totalTopics >= 1
+        && data.totalTopics <= 200
+        && data.completedCount <= data.totalTopics
+        && data.percentage is int
+        && data.percentage >= 0
+        && data.percentage <= 100
+        && data.percentage == math.round((data.completedCount * 100.0) / data.totalTopics)
+        && data.completedSubjects is int
+        && data.completedSubjects >= 0
+        && data.completedSubjects <= 10
+        && data.completedSubjects <= data.completedCount
+        && data.isPublic is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function matchesSyncedProgress(userId, count) {
+      return existsAfter(/databases/$(database)/documents/userProgress/$(userId))
+        && getAfter(/databases/$(database)/documents/userProgress/$(userId)).data.completedCount == count;
+    }
+
+    // ---------------------------------------------------------
+    // Private per-user study progress (contains PII email)
+    // ---------------------------------------------------------
+    match /userProgress/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProgress(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProgress(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().email == existing().email
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'completedIds',
+          'completedCount',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId);
+    }
+
+    // ---------------------------------------------------------
+    // Public non-PII leaderboard entries (synced atomically)
+    // ---------------------------------------------------------
+    match /leaderboard/{userId} {
+      allow get: if isValidId(userId)
+        && (isOwner(userId) || existing().isPublic == true);
+
+      allow list: if existing().isPublic == true;
+
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidLeaderboardEntry(incoming(), userId)
+        && incoming().isPublic == true
+        && incoming().updatedAt == request.time
+        && matchesSyncedProgress(userId, incoming().completedCount);
+
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidLeaderboardEntry(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().isPublic == true
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'photoURL',
+          'completedCount',
+          'totalTopics',
+          'percentage',
+          'completedSubjects',
+          'isPublic',
+          'updatedAt'
+        ])
+        && matchesSyncedProgress(userId, incoming().completedCount);
+
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId);
+    }
+  }
+}

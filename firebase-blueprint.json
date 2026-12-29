@@ -1,0 +1,126 @@
+{
+  "entities": {
+    "UserProgress": {
+      "title": "UserProgress",
+      "description": "Private study progress document owned by a single authenticated user. Isolated per UID so switching Gmail accounts loads each user's own saved topics.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner. Immutable after creation.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Owner email address from Google Sign-In. Strictly private (never exposed to other users or leaderboard).",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "completedIds": {
+          "type": "array",
+          "description": "Deduplicated list of completed roadmap topic IDs (max 150 items)."
+        },
+        "completedCount": {
+          "type": "integer",
+          "description": "Exact count of completed topic IDs (must equal completedIds.size())."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when progress record was first created. Immutable."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest progress sync."
+        }
+      },
+      "required": [
+        "ownerId",
+        "email",
+        "completedIds",
+        "completedCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public, non-PII leaderboard ranking snapshot synchronized atomically with the user's private UserProgress document.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID and UserProgress owner. Immutable.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Public student name (never raw email address).",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Optional HTTPS avatar URL from Google profile, or empty string.",
+          "maxLength": 500
+        },
+        "completedCount": {
+          "type": "integer",
+          "description": "Number of completed topics, validated atomically against UserProgress via getAfter()."
+        },
+        "totalTopics": {
+          "type": "integer",
+          "description": "Total number of roadmap topics at save time (1 to 200)."
+        },
+        "percentage": {
+          "type": "integer",
+          "description": "Overall completion percentage (0 to 100)."
+        },
+        "completedSubjects": {
+          "type": "integer",
+          "description": "Count of fully completed subjects (0 to 10)."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Whether this entry is visible on the shared leaderboard."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest ranking update."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "photoURL",
+        "completedCount",
+        "totalTopics",
+        "percentage",
+        "completedSubjects",
+        "isPublic",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/userProgress/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProgress"
+      },
+      "description": "Private per-user completed study topics and email. Only readable and writable by the verified owner matching userId."
+    },
+    "/leaderboard/{userId}": {
+      "schema": {
+        "$ref": "#/entities/LeaderboardEntry"
+      },
+      "description": "Public non-PII study ranking entries synchronized atomically with /userProgress/{userId}."
+    }
+  }
+}
