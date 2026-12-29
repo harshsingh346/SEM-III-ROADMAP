@@ -1,15 +1,18 @@
-import { useState } from 'react';
-import { Loader2, Moon, Snowflake, Sun } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { AlertCircle, Check, Copy, Loader2, Moon, Snowflake, Sun } from 'lucide-react';
 import { AppLogo } from './AppLogo';
+import { isInAppBrowser } from '../utils/authDiagnostics';
 
 interface SignInGateProps {
   authReady: boolean;
   authError: string | null;
+  suggestRedirect: boolean;
   subjectCount: number;
   totalTopics: number;
   snowEnabled: boolean;
   isDark: boolean;
   onSignIn: () => Promise<void>;
+  onSignInRedirect: () => Promise<void>;
   onToggleSnow: () => void;
   onToggleTheme: () => void;
   onOpenPrivacy: () => void;
@@ -41,16 +44,25 @@ function GoogleGlyph() {
 export function SignInGate({
   authReady,
   authError,
+  suggestRedirect,
   subjectCount,
   totalTopics,
   snowEnabled,
   isDark,
   onSignIn,
+  onSignInRedirect,
   onToggleSnow,
   onToggleTheme,
   onOpenPrivacy,
 }: SignInGateProps) {
   const [signingIn, setSigningIn] = useState(false);
+  const [redirecting, setRedirecting] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  const inAppBrowser = useMemo(() => {
+    if (typeof navigator === 'undefined') return false;
+    return isInAppBrowser(navigator.userAgent);
+  }, []);
 
   const handleSignInClick = async () => {
     setSigningIn(true);
@@ -58,6 +70,25 @@ export function SignInGate({
       await onSignIn();
     } finally {
       setSigningIn(false);
+    }
+  };
+
+  const handleRedirectClick = async () => {
+    setRedirecting(true);
+    try {
+      await onSignInRedirect();
+    } finally {
+      setRedirecting(false);
+    }
+  };
+
+  const handleCopyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      // Clipboard unavailable in restricted contexts
     }
   };
 
@@ -122,19 +153,65 @@ export function SignInGate({
             </div>
           ) : (
             <div className="space-y-3">
-              {authError && (
-                <p
+              {inAppBrowser && (
+                <div
                   role="alert"
-                  className="text-xs text-center text-red-600 dark:text-red-400 leading-snug"
+                  className="rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 p-3.5 space-y-2.5 text-left"
                 >
-                  {authError}
-                </p>
+                  <div className="flex items-start gap-2 text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                    <p>
+                      Google blocks sign-in inside in-app browsers (WhatsApp, Instagram, etc.).
+                      Tap the menu and select <strong>Open in Chrome / Safari</strong>.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyLink()}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-700/70 text-xs font-medium text-amber-900 dark:text-amber-200 hover:bg-amber-100/70 dark:hover:bg-slate-800 transition-colors"
+                  >
+                    {copiedLink ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                        Link Copied
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                        Copy App Link
+                      </>
+                    )}
+                  </button>
+                </div>
+              )}
+
+              {authError && (
+                <div
+                  role="alert"
+                  className="rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 p-3 text-xs text-red-700 dark:text-red-300 leading-relaxed text-center space-y-2"
+                >
+                  <p>{authError}</p>
+                  {suggestRedirect && (
+                    <button
+                      type="button"
+                      data-testid="gate-redirect-signin-btn"
+                      disabled={redirecting || signingIn}
+                      onClick={() => void handleRedirectClick()}
+                      className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-red-300 dark:border-red-700 text-xs font-medium text-red-800 dark:text-red-200 hover:bg-red-100/60 dark:hover:bg-slate-800 transition-colors disabled:opacity-60"
+                    >
+                      {redirecting && (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                      )}
+                      {redirecting ? 'Redirecting…' : 'Try Redirect Sign-In'}
+                    </button>
+                  )}
+                </div>
               )}
 
               <button
                 type="button"
                 data-testid="gate-signin-btn"
-                disabled={signingIn}
+                disabled={signingIn || redirecting}
                 onClick={() => void handleSignInClick()}
                 className="w-full inline-flex items-center justify-center gap-2.5 px-4 py-3 rounded-xl bg-blue-700 hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-sm font-medium shadow-sm shadow-blue-950/20 transition-all duration-150 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#0F1624]"
               >

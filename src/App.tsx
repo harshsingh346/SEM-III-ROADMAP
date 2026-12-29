@@ -1,9 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { onAuthStateChanged, signInWithPopup, signOut, User } from 'firebase/auth';
+import {
+  getRedirectResult,
+  onAuthStateChanged,
+  signInWithPopup,
+  signInWithRedirect,
+  signOut,
+  User,
+} from 'firebase/auth';
 import { Moon, Snowflake, Sun } from 'lucide-react';
 import { SUBJECTS_DATA } from './data/subjectsData';
 import { SubjectId, SubjectRoadmap } from './data/types';
 import { auth, googleProvider } from './firebase';
+import {
+  extractAuthErrorCode,
+  formatAuthErrorMessage,
+  isInsideCrossOriginIframe,
+} from './utils/authDiagnostics';
 import {
   clearUserCloudData,
   loadUserCloudData,
@@ -77,6 +89,7 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [suggestRedirect, setSuggestRedirect] = useState(false);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('idle');
   const [leaderboardRefreshTrigger, setLeaderboardRefreshTrigger] = useState(0);
 
@@ -158,6 +171,28 @@ export default function App() {
     [validTopicIds]
   );
 
+  // Check redirect sign-in result on mount (used by mobile fallback flow)
+  useEffect(() => {
+    void (async () => {
+      try {
+        const result = await getRedirectResult(auth);
+        if (result?.user) {
+          setActiveSection('dashboard');
+          syncUrlPath('dashboard');
+        }
+      } catch (error) {
+        const code = extractAuthErrorCode(error);
+        const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
+        const details = formatAuthErrorMessage(code, hostname);
+        if (details) {
+          setAuthError(details.message);
+          setSuggestRedirect(details.suggestRedirect);
+        }
+        console.error('Google redirect sign-in error:', error);
+      }
+    })();
+  }, []);
+
   // Firebase Auth readiness & per-Gmail data hydration
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (nextUser) => {
@@ -167,6 +202,7 @@ export default function App() {
       }
 
       setAuthError(null);
+      setSuggestRedirect(false);
       setUser(nextUser);
       setAuthReady(true);
 
@@ -401,24 +437,42 @@ export default function App() {
 
   const handleSignIn = async () => {
     setAuthError(null);
+    setSuggestRedirect(false);
     try {
       await signInWithPopup(auth, googleProvider);
       setActiveSection('dashboard');
       syncUrlPath('dashboard');
     } catch (error) {
-      const code =
-        typeof error === 'object' && error !== null && 'code' in error
-          ? String((error as { code?: unknown }).code)
-          : '';
-      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
-        return;
+      const code = extractAuthErrorCode(error);
+      const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
+      const details = formatAuthErrorMessage(code, hostname);
+      if (!details) return;
+      setAuthError(details.message);
+      setSuggestRedirect(details.suggestRedirect);
+      console.error('Google Sign-In error:', code, error);
+    }
+  };
+
+  const handleSignInRedirect = async () => {
+    setAuthError(null);
+    setSuggestRedirect(false);
+    if (isInsideCrossOriginIframe()) {
+      setAuthError(
+        'Redirect sign-in requires opening this app directly in a full browser tab (outside an embedded preview).'
+      );
+      return;
+    }
+    try {
+      await signInWithRedirect(auth, googleProvider);
+    } catch (error) {
+      const code = extractAuthErrorCode(error);
+      const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
+      const details = formatAuthErrorMessage(code, hostname);
+      if (details) {
+        setAuthError(details.message);
+        setSuggestRedirect(false);
       }
-      if (code === 'auth/popup-blocked') {
-        setAuthError('Pop-up was blocked by your browser. Please allow pop-ups and try again.');
-        return;
-      }
-      setAuthError('Google sign-in failed. Please try again.');
-      console.error('Google Sign-In error:', error);
+      console.error('Google Redirect Sign-In error:', code, error);
     }
   };
 
@@ -496,11 +550,13 @@ export default function App() {
         <SignInGate
           authReady={authReady}
           authError={authError}
+          suggestRedirect={suggestRedirect}
           subjectCount={SUBJECTS_DATA.length}
           totalTopics={overallProgress.total}
           snowEnabled={snowEnabled}
           isDark={isDark}
           onSignIn={handleSignIn}
+          onSignInRedirect={handleSignInRedirect}
           onToggleSnow={() => setSnowEnabled((prev) => !prev)}
           onToggleTheme={() => setIsDark((prev) => !prev)}
           onOpenPrivacy={() => handleNavigate('privacy')}
