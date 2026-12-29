@@ -449,7 +449,11 @@ export default function App() {
       if (!details) return;
       setAuthError(details.message);
       setSuggestRedirect(details.suggestRedirect);
-      console.error('Google Sign-In error:', code, error);
+      if (code === 'auth/unauthorized-domain' || code === 'auth/popup-blocked') {
+        console.warn('Google Sign-In configuration notice:', code, hostname);
+      } else {
+        console.error('Google Sign-In error:', code, error);
+      }
     }
   };
 
